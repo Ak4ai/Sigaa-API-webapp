@@ -1,0 +1,69 @@
+name: Verificar Matriz Curricular Técnico (DEPT)
+
+on:
+  schedule:
+    - cron: '0 9 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  check-matriz:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Verificar e tentar atualizar tecnico-carga-horaria.json
+        id: sync
+        continue-on-error: true
+        env:
+          NODE_EXTRA_CA_CERTS: scripts/rnp-icpedu-2025.crt
+        run: |
+          set +e
+          OUTPUT=$(node scripts/sync-tecnico-matriz.mjs 2>&1)
+          CODE=$?
+          echo "$OUTPUT"
+          echo "exit_code=$CODE" >> "$GITHUB_OUTPUT"
+          if echo "$OUTPUT" | grep -q "STATUS=UPDATED"; then
+            echo "status=updated" >> "$GITHUB_OUTPUT"
+          elif echo "$OUTPUT" | grep -q "STATUS=UNCHANGED"; then
+            echo "status=unchanged" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=alert" >> "$GITHUB_OUTPUT"
+            REASON=$(echo "$OUTPUT" | grep "REASON=" | head -n 1 | sed 's/REASON=//')
+            echo "reason=${REASON:-Falha inesperada ao verificar a matriz da DEPT.}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Abrir Pull Request se atualizado sem discrepâncias
+        if: steps.sync.outputs.status == 'updated'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="chore/update-tecnico-matriz-$(date +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add tecnico-carga-horaria.json
+          git commit -m "chore: atualizar tecnico-carga-horaria.json a partir da DEPT"
+          git push origin "$BRANCH"
+          gh pr create \
+            --title "Atualização automática da matriz curricular do Técnico (DEPT)" \
+            --body "A tabela oficial de Formação Geral da DEPT mudou e passou em todas as validações. Revise o diff de \`tecnico-carga-horaria.json\` antes de aprovar."
+
+      - name: Abrir Issue se houver discrepância ou erro
+        if: steps.sync.outputs.status == 'alert'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --title "Alerta: revisão manual necessária na matriz do Técnico (DEPT)" \
+            --body "O verificador mensal encontrou uma discrepância ou dificuldade ao ler a matriz da DEPT e **não alterou** \`tecnico-carga-horaria.json\`.\n\n**Motivo:** ${{ steps.sync.outputs.reason }}\n\n**Fonte:** https://www.dept.cefetmg.br/ementas-e-programas-das-disciplinas-de-formacao-geral-dos-cursos-de-eptnm-do-cefet-mg/"

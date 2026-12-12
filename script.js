@@ -2650,157 +2650,515 @@ function preencherSelectorFrequencias(avisosPorDisciplina) {
   });
 }
 
+let __freqStatusFilter = 'todos';
+let __tecnicoCargaHoraria = null;
+
+(function carregarCargaHorariaTecnico() {
+  fetch('tecnico-carga-horaria.json')
+    .then(r => (r.ok ? r.json() : null))
+    .then(data => {
+      if (!data) return;
+      __tecnicoCargaHoraria = data;
+      const mode = document.body.getAttribute('data-app-mode') || '';
+      if (['tecnico', 'responsavel'].includes(mode) && Array.isArray(frequenciasGlobais) && frequenciasGlobais.length) {
+        const sel = document.getElementById('select-disciplina-frequencia');
+        preencherTabelaFrequencias(frequenciasGlobais, sel ? sel.value : 'todas');
+      }
+    })
+    .catch(() => {});
+})();
+
+function resolverCargaHorariaTecnico(nomeDisciplina) {
+  const mode = document.body.getAttribute('data-app-mode') || '';
+  if (!['tecnico', 'responsavel'].includes(mode)) return 0;
+  const raw = String(nomeDisciplina ?? '');
+  const matchExplicit = raw.match(/\((\d{2,3})\s*h\b/i);
+  if (matchExplicit) return parseInt(matchExplicit[1], 10) || 0;
+  const mapa = __tecnicoCargaHoraria?.formacaoGeral;
+  if (!mapa) return 0;
+  const norm = raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const serieMatch = norm.match(/\b([123])(?:a|o)?\s*(?:serie|ano)\b|\b(iii|ii|i)\b/);
+  const serieKey = serieMatch
+    ? (serieMatch[1] || ({ i: '1', ii: '2', iii: '3' }[serieMatch[2]] || '1'))
+    : null;
+  const entryKey = Object.keys(mapa).find(k => norm === k || norm.startsWith(k + ' ') || norm.includes(' ' + k + ' '));
+  if (!entryKey) return 0;
+  const seriesHa = mapa[entryKey]?.seriesHa || {};
+  if (serieKey && seriesHa[serieKey]) return seriesHa[serieKey];
+  const firstVal = Object.values(seriesHa)[0];
+  return Number(firstVal) || 0;
+}
+
+function calcularResumoDisciplinaFrequencia(disc) {
+  const { disciplina, numeroAulasDefinidas = 0, frequencia = [], porcentagemFrequencia = '' } = disc || {};
+  const nAulasSigaa = Number(numeroAulasDefinidas) || 0;
+  const nAulasEstimado = nAulasSigaa > 0 ? 0 : resolverCargaHorariaTecnico(disciplina);
+  const nAulas = nAulasSigaa > 0 ? nAulasSigaa : nAulasEstimado;
+  let totalFaltas = 0;
+  frequencia.forEach(f => {
+    const match = String(f?.status ?? '').match(/(\d+)\s*Falta/i);
+    if (match) totalFaltas += parseInt(match[1], 10);
+  });
+  const temRegistro = frequencia.length > 0;
+  const sigaaPctParsed = parseFloat(String(porcentagemFrequencia ?? '').replace('%', '').replace(',', '.'));
+  const temSigaaPct = !Number.isNaN(sigaaPctParsed) && String(porcentagemFrequencia ?? '').trim() !== '';
+  const presencaNum = (temRegistro && nAulas > 0)
+    ? (((nAulas - totalFaltas) / nAulas) * 100)
+    : (temSigaaPct ? sigaaPctParsed : null);
+  const frequenciasNecessarias = nAulas > 0 ? Math.ceil(0.75 * nAulas) : null;
+  const maxFaltas = nAulas > 0 ? Math.ceil(nAulas * 0.25) : null;
+  const faltasRestantes = nAulas > 0 ? (nAulas - frequenciasNecessarias - totalFaltas) : null;
+  const faltasRestantesAulas = faltasRestantes !== null ? (faltasRestantes / 2).toFixed(1) : null;
+  const statusClass = !temRegistro || presencaNum === null
+    ? 'is-neutral'
+    : presencaNum >= 80 ? 'is-good' : presencaNum >= 75 ? 'is-warn' : 'is-low';
+  return {
+    disciplina,
+    nAulas,
+    frequencia,
+    porcentagemFrequencia,
+    temRegistro,
+    totalFaltas,
+    presencaNum,
+    presencaStr: presencaNum !== null ? presencaNum.toFixed(1) : '',
+    frequenciasNecessarias,
+    maxFaltas,
+    faltasRestantes,
+    faltasRestantesAulas,
+    statusClass
+  };
+}
+
+function criarEstadoVazioPeriodo({ icon = 'event_busy', title, message, showCalendarBtn = true }) {
+  const card = document.createElement('div');
+  card.className = 'empty-period-card';
+
+  const iconWrap = document.createElement('div');
+  iconWrap.className = 'empty-period-icon';
+  const iconEl = document.createElement('span');
+  iconEl.className = 'material-icons';
+  iconEl.setAttribute('aria-hidden', 'true');
+  iconEl.textContent = icon;
+  iconWrap.appendChild(iconEl);
+
+  const heading = document.createElement('h3');
+  heading.className = 'empty-period-title';
+  heading.textContent = title;
+
+  const desc = document.createElement('p');
+  desc.className = 'empty-period-desc';
+  desc.textContent = message;
+
+  card.append(iconWrap, heading, desc);
+
+  if (showCalendarBtn) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'empty-period-action';
+    const bIcon = document.createElement('span');
+    bIcon.className = 'material-icons';
+    bIcon.setAttribute('aria-hidden', 'true');
+    bIcon.textContent = 'calendar_today';
+    const bText = document.createElement('span');
+    bText.textContent = 'Ver Calendário Acadêmico';
+    btn.append(bIcon, bText);
+    btn.addEventListener('click', () => {
+      const calTab = document.querySelector('.tab-button[data-tab="tab-calendario"]');
+      if (calTab) calTab.click();
+    });
+    card.appendChild(btn);
+  }
+
+  return card;
+}
+
 function preencherTabelaFrequencias(avisosPorDisciplina, filtro = "todas") {
   const thead = document.querySelector('#tabela-frequencias thead');
   const tbody = document.querySelector('#tabela-frequencias tbody');
   const resumoDiv = document.getElementById('resumo-frequencia-disciplina');
   const barraDiv = document.getElementById('barra-progresso-faltas');
   const cardHeader = document.querySelector('.freq-card-header');
+  const freqCardContainer = document.getElementById('tabela-frequencias-container');
+  const overviewEl = document.getElementById('freq-overview-strip');
+  const sidebarEl = document.getElementById('freq-sidebar');
+  const selectEl = document.getElementById('select-disciplina-frequencia');
+  const statusFiltersEl = document.getElementById('freq-status-filters');
   const isMobile = window.innerWidth <= 1040;
   tbody.innerHTML = '';
   resumoDiv.innerHTML = '';
   barraDiv.innerHTML = '';
   resumoDiv.classList.remove('frequency-empty-notice');
+  document.getElementById('freq-empty-period')?.remove();
+
+  const resumos = (avisosPorDisciplina || []).map(calcularResumoDisciplinaFrequencia);
+
+  if (!resumos.length) {
+    if (overviewEl) overviewEl.replaceChildren();
+    if (sidebarEl) sidebarEl.replaceChildren();
+    if (freqCardContainer) freqCardContainer.style.display = 'none';
+    resumoDiv.style.display = '';
+    barraDiv.style.display = 'none';
+    const emptyCard = criarEstadoVazioPeriodo({
+      icon: 'beach_access',
+      title: 'Sem disciplinas com frequência neste período',
+      message: 'Parece que você está em período de férias ou ainda não há turmas ativas no SIGAA. Assim que o semestre começar, suas presenças e faltas aparecerão aqui.'
+    });
+    emptyCard.id = 'freq-empty-period';
+    resumoDiv.appendChild(emptyCard);
+    return;
+  }
+  if (freqCardContainer) freqCardContainer.style.display = '';
+
+  if (overviewEl) {
+    overviewEl.replaceChildren();
+    if (resumos.length) {
+      const regulares = resumos.filter(r => r.statusClass === 'is-good').length;
+      const atencao = resumos.filter(r => r.statusClass === 'is-warn').length;
+      const risco = resumos.filter(r => r.statusClass === 'is-low').length;
+      const stats = [
+        { label: 'Disciplinas', value: String(resumos.length), tone: 'is-neutral' },
+        { label: 'Regulares (≥ 80%)', value: String(regulares), tone: regulares > 0 ? 'is-good' : 'is-neutral' },
+        { label: 'Em atenção (75–79%)', value: String(atencao), tone: atencao > 0 ? 'is-warn' : 'is-neutral' },
+        { label: 'Em risco (< 75%)', value: String(risco), tone: risco > 0 ? 'is-low' : 'is-good' }
+      ];
+      stats.forEach(item => {
+        const statCard = document.createElement('div');
+        statCard.className = `notas-stat-card ${item.tone}`;
+        const label = document.createElement('span');
+        label.className = 'notas-stat-label';
+        label.textContent = item.label;
+        const val = document.createElement('strong');
+        val.className = 'notas-stat-value';
+        val.textContent = item.value;
+        statCard.append(label, val);
+        overviewEl.appendChild(statCard);
+      });
+    }
+  }
+
+  if (sidebarEl) {
+    sidebarEl.replaceChildren();
+    if (resumos.length) {
+      const title = document.createElement('div');
+      title.className = 'notas-sidebar-title';
+      title.textContent = 'Disciplinas';
+      sidebarEl.appendChild(title);
+
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = `notas-sidebar-item notas-sidebar-all${filtro === 'todas' ? ' is-active' : ''}`;
+      const allLabel = document.createElement('span');
+      allLabel.className = 'notas-sidebar-name';
+      allLabel.textContent = 'Todas as disciplinas';
+      const allCount = document.createElement('span');
+      allCount.className = 'notas-sidebar-count';
+      allCount.textContent = String(resumos.length);
+      allBtn.append(allLabel, allCount);
+      allBtn.addEventListener('click', () => {
+        if (selectEl) selectEl.value = 'todas';
+        preencherTabelaFrequencias(avisosPorDisciplina, 'todas');
+      });
+      sidebarEl.appendChild(allBtn);
+
+      resumos.forEach(r => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `notas-sidebar-item${filtro === r.disciplina ? ' is-active' : ''}`;
+
+        const topRow = document.createElement('div');
+        topRow.className = 'notas-sidebar-item-top';
+        const name = document.createElement('span');
+        name.className = 'notas-sidebar-name';
+        name.textContent = String(r.disciplina ?? '');
+        const pctEl = document.createElement('span');
+        pctEl.className = `notas-sidebar-score ${r.statusClass}`;
+        pctEl.textContent = r.presencaStr ? `${r.presencaStr.replace('.', ',')}%` : '—';
+        topRow.append(name, pctEl);
+
+        const metaRow = document.createElement('div');
+        metaRow.className = 'freq-sidebar-meta';
+        metaRow.textContent = !r.temRegistro
+          ? 'Sem registros'
+          : r.faltasRestantes === null
+            ? `${r.totalFaltas}h em faltas · total de aulas n/d`
+            : r.faltasRestantes >= 0
+              ? `Pode faltar ${r.faltasRestantes}h (${r.faltasRestantesAulas.replace('.', ',')} aulas)`
+              : `Excedeu ${Math.abs(r.faltasRestantes)}h do limite`;
+
+        const miniTrack = document.createElement('div');
+        miniTrack.className = 'notas-sidebar-bar';
+        const miniFill = document.createElement('div');
+        miniFill.className = `nota-progress-fill ${r.statusClass}`;
+        miniFill.style.width = `${r.presencaNum !== null ? Math.min(100, Math.max(0, r.presencaNum)).toFixed(1) : 0}%`;
+        const miniCut = document.createElement('span');
+        miniCut.className = 'nota-progress-cutoff';
+        miniCut.style.left = '75%';
+        miniTrack.append(miniFill, miniCut);
+
+        btn.append(topRow, metaRow, miniTrack);
+        btn.addEventListener('click', () => {
+          if (selectEl) selectEl.value = r.disciplina;
+          preencherTabelaFrequencias(avisosPorDisciplina, r.disciplina);
+        });
+        sidebarEl.appendChild(btn);
+      });
+    }
+  }
 
   if (filtro === "todas") {
-    // Esconde resumo e barra de progresso
     resumoDiv.style.display = "none";
     barraDiv.style.display = "none";
+    if (statusFiltersEl) statusFiltersEl.style.display = 'none';
     if (cardHeader) cardHeader.textContent = 'Resumo de Frequências';
-    thead.innerHTML = `
-      <tr>
-        <th>Disciplina</th>
-        <th>${isMobile ? 'Aulas' : 'Nº Aulas'}</th>
-        <th>${isMobile ? 'Faltas' : 'Total de Faltas'}</th>
-        <th>% Presença</th>
-        <th>${isMobile ? 'Rest. (h)' : 'Faltas Restantes (horários)'}</th>
-        <th>${isMobile ? 'Rest. (A)' : 'Faltas Restantes (Aulas)'}</th>
-      </tr>
-    `;
-    avisosPorDisciplina.forEach(disc => {
-      const { disciplina, numeroAulasDefinidas = 0, frequencia = [] } = disc;
-      const nAulas = Number(numeroAulasDefinidas) || 0;
-      if (frequencia.length === 0) {
+    const appMode = document.body.getAttribute('data-app-mode') || '';
+    const semTotalAulas = resumos.every(r => r.nAulas <= 0);
+    if (semTotalAulas) {
+      thead.innerHTML = `
+        <tr>
+          <th>Disciplina</th>
+          <th class="is-num">Dias lançados</th>
+          <th class="is-num">${isMobile ? 'Faltas' : 'Total de Faltas'}</th>
+          <th class="is-num">% Presença (SIGAA)</th>
+        </tr>
+      `;
+    } else {
+      thead.innerHTML = `
+        <tr>
+          <th>Disciplina</th>
+          <th class="is-num">${isMobile ? 'Aulas' : 'Nº Aulas'}</th>
+          <th class="is-num">${isMobile ? 'Faltas' : 'Total de Faltas'}</th>
+          <th class="is-num">% Presença</th>
+          <th class="is-num">${isMobile ? 'Rest. (h)' : 'Faltas Restantes (h)'}</th>
+          <th class="is-num">${isMobile ? 'Rest. (A)' : 'Faltas Restantes (Aulas)'}</th>
+        </tr>
+      `;
+    }
+    resumos.forEach(r => {
+      if (!r.temRegistro) {
         const row = document.createElement('tr');
-        setTextCells(row, [disciplina, nAulas || '—', 'Frequência ainda não registrada pelo professor.']);
-        row.cells[0].classList.add('disc-name');
-        row.cells[2].colSpan = 4;
-        row.cells[2].classList.add('frequency-empty-cell');
+        if (semTotalAulas) {
+          setTextCells(row, [r.disciplina, '0', 'Frequência ainda não registrada pelo professor.']);
+          row.cells[0].classList.add('disc-name');
+          row.cells[1].classList.add('is-num');
+          row.cells[2].colSpan = 2;
+          row.cells[2].classList.add('frequency-empty-cell');
+        } else {
+          setTextCells(row, [r.disciplina, r.nAulas || '—', 'Frequência ainda não registrada pelo professor.']);
+          row.cells[0].classList.add('disc-name');
+          row.cells[1].classList.add('is-num');
+          row.cells[2].colSpan = 4;
+          row.cells[2].classList.add('frequency-empty-cell');
+        }
         tbody.appendChild(row);
         return;
       }
-      let totalFaltas = 0;
-      frequencia.forEach(f => {
-        const match = f.status.match(/(\d+)\s*Falta/);
-        if (match) totalFaltas += parseInt(match[1]);
-      });
-      const presenca = nAulas > 0 ? (((nAulas - totalFaltas) / nAulas) * 100).toFixed(1) : '';
-      const frequenciasNecessarias = Math.ceil(0.75 * nAulas);
-      const faltasRestantes = nAulas - frequenciasNecessarias - totalFaltas;
-      const faltasRestantesAulas = (faltasRestantes / 2).toFixed(1);
-
       const tr = document.createElement('tr');
-      setTextCells(tr, [disciplina, nAulas, totalFaltas, presenca ? presenca + '%' : '', faltasRestantes, faltasRestantesAulas]);
-      tr.cells[0].classList.add('disc-name');
+      tr.className = 'freq-summary-row';
+      if (semTotalAulas) {
+        setTextCells(tr, [
+          r.disciplina,
+          `${r.frequencia.length}`,
+          `${r.totalFaltas}h`,
+          r.presencaStr ? `${r.presencaStr.replace('.', ',')}%` : '—'
+        ]);
+        tr.cells[0].classList.add('disc-name');
+        for (let i = 1; i <= 3; i++) tr.cells[i].classList.add('is-num');
+        const pctWrap = document.createElement('div');
+        pctWrap.className = 'freq-table-pct-cell';
+        const pctPill = document.createElement('span');
+        pctPill.className = `nota-valor-pill ${r.statusClass}`;
+        pctPill.textContent = r.presencaStr ? `${r.presencaStr.replace('.', ',')}%` : '—';
+        pctWrap.appendChild(pctPill);
+        if (r.presencaNum !== null) {
+          const bar = document.createElement('div');
+          bar.className = 'freq-table-mini-bar';
+          const fill = document.createElement('div');
+          fill.className = `nota-progress-fill ${r.statusClass}`;
+          fill.style.width = `${Math.min(100, Math.max(0, r.presencaNum)).toFixed(1)}%`;
+          const cut = document.createElement('span');
+          cut.className = 'nota-progress-cutoff';
+          cut.style.left = '75%';
+          bar.append(fill, cut);
+          pctWrap.appendChild(bar);
+        }
+        tr.cells[3].replaceChildren(pctWrap);
+      } else {
+        setTextCells(tr, [
+          r.disciplina,
+          r.nAulas > 0 ? r.nAulas : '—',
+          r.totalFaltas,
+          r.presencaStr ? `${r.presencaStr.replace('.', ',')}%` : '—',
+          r.faltasRestantes !== null ? r.faltasRestantes : '—',
+          r.faltasRestantesAulas !== null ? r.faltasRestantesAulas.replace('.', ',') : '—'
+        ]);
+        tr.cells[0].classList.add('disc-name');
+        for (let i = 1; i <= 5; i++) tr.cells[i].classList.add('is-num');
+        const pctWrap = document.createElement('div');
+        pctWrap.className = 'freq-table-pct-cell';
+        const pctPill = document.createElement('span');
+        pctPill.className = `nota-valor-pill ${r.statusClass}`;
+        pctPill.textContent = r.presencaStr ? `${r.presencaStr.replace('.', ',')}%` : '—';
+        pctWrap.appendChild(pctPill);
+        if (r.presencaNum !== null) {
+          const bar = document.createElement('div');
+          bar.className = 'freq-table-mini-bar';
+          const fill = document.createElement('div');
+          fill.className = `nota-progress-fill ${r.statusClass}`;
+          fill.style.width = `${Math.min(100, Math.max(0, r.presencaNum)).toFixed(1)}%`;
+          const cut = document.createElement('span');
+          cut.className = 'nota-progress-cutoff';
+          cut.style.left = '75%';
+          bar.append(fill, cut);
+          pctWrap.appendChild(bar);
+        }
+        tr.cells[3].replaceChildren(pctWrap);
+      }
+
+      tr.addEventListener('click', () => {
+        if (selectEl) selectEl.value = r.disciplina;
+        preencherTabelaFrequencias(avisosPorDisciplina, r.disciplina);
+      });
       tbody.appendChild(tr);
     });
     barraDiv.innerHTML = '';
   } else {
-    // Mostra resumo e barra de progresso
     resumoDiv.style.display = "";
     barraDiv.style.display = "";
-    if (cardHeader) cardHeader.textContent = 'Detalhes de Frequência';
-    const disc = avisosPorDisciplina.find(d => d.disciplina === filtro);
-    if (disc) {
-      const { disciplina, numeroAulasDefinidas = 0, frequencia = [], porcentagemFrequencia = '' } = disc;
-      if (frequencia.length === 0) {
+    if (cardHeader) cardHeader.textContent = 'Registros de Frequência';
+    const r = resumos.find(d => d.disciplina === filtro);
+    if (r) {
+      if (!r.temRegistro) {
         resumoDiv.textContent = 'Frequência ainda não registrada pelo professor. Os dados aparecerão aqui quando forem lançados no SIGAA.';
         resumoDiv.classList.add('frequency-empty-notice');
         barraDiv.style.display = 'none';
-        if (cardHeader) cardHeader.textContent = disciplina;
+        if (statusFiltersEl) statusFiltersEl.style.display = 'none';
+        if (cardHeader) cardHeader.textContent = r.disciplina;
         document.getElementById('tabela-frequencias').style.display = 'none';
         return;
       }
-      let totalFaltas = 0;
-      frequencia.forEach(f => {
-        const match = f.status.match(/(\d+)\s*Falta/);
-        if (match) totalFaltas += parseInt(match[1]);
-      });
-      const nAulas = Number(numeroAulasDefinidas) || 0;
-      const presenca = nAulas > 0 ? (((nAulas - totalFaltas) / nAulas) * 100).toFixed(1) : '';
-      const frequenciasNecessarias = Math.ceil(0.75 * nAulas);
-      const faltasRestantes = nAulas - frequenciasNecessarias - totalFaltas;
-      const faltasRestantesAulas = (faltasRestantes / 2).toFixed(1);
 
-      resumoDiv.innerHTML = `
-        <table class="resumo-frequencia">
-          <thead>
-            <tr>
-              <th>Disciplina</th>
-              <th>${isMobile ? 'Aulas' : 'Nº Aulas'}</th>
-              <th>${isMobile ? 'Faltas' : 'Total de Faltas'}</th>
-              <th>% Presença</th>
-              <th>${isMobile ? '% Sigaa' : '% Porcentagem - Sigaa'}</th>
-              <th>${isMobile ? 'Rest. (h)' : 'Faltas Restantes (horários)'}</th>
-              <th>${isMobile ? 'Rest. (A)' : 'Faltas Restantes (Aulas)'}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><span class="disc-name">${escapeHtml(disciplina)}</span></td>
-              <td>${nAulas}</td>
-              <td>${totalFaltas}</td>
-              <td>${presenca ? presenca + '%' : ''}</td>
-              <td>${escapeHtml(porcentagemFrequencia ? porcentagemFrequencia + '%' : '')}</td>
-              <td>${faltasRestantes}</td>
-              <td>${faltasRestantesAulas}</td>
-            </tr>
-          </tbody>
-        </table>
-      `;
-
-      const maxFaltas = Math.ceil(nAulas * 0.25); // 25% de faltas permitidas
-      const maxFrequencias = Math.ceil(nAulas * 0.75); // 75% de presença obrigatória
-
-      // Barra de progresso
-      const percentual = maxFaltas > 0 ? totalFaltas / maxFaltas : 0;
-      let corClasse = "custom-bar";
-      if (percentual >= 0.8) {
-        corClasse += " vermelho";
-      } else if (percentual >= 0.5) {
-        corClasse += " amarelo";
+      if (statusFiltersEl) {
+        statusFiltersEl.style.display = 'inline-flex';
+        statusFiltersEl.querySelectorAll('.freq-status-chip').forEach(chip => {
+          chip.classList.toggle('is-active', chip.dataset.freqFilter === __freqStatusFilter);
+        });
       }
 
-      barraDiv.innerHTML = `
-        <div style="margin-bottom:4px;"><strong>Progresso de faltas:</strong> ${totalFaltas} / ${maxFaltas} faltas permitidas</div>
-        <progress class="${corClasse}" value="${totalFaltas}" max="${maxFaltas}" style="width:100%;"></progress>
-        <div style="font-size:0.9em;color:#666;">Limite: ${maxFaltas} faltas (${nAulas} aulas, mínimo ${maxFrequencias} presenças)</div>
+      const statusLabel = r.statusClass === 'is-good'
+        ? 'Regular (≥ 80%)'
+        : r.statusClass === 'is-warn'
+          ? 'Atenção (75–79%)'
+          : r.statusClass === 'is-low'
+            ? 'Risco (< 75%)'
+            : 'Total de aulas n/d';
+
+      const presencaWidth = r.presencaNum !== null ? Math.min(100, Math.max(0, r.presencaNum)).toFixed(1) : '0';
+      const subtitleText = r.nAulas > 0
+        ? `${r.nAulas} aulas previstas · mínimo de ${r.frequenciasNecessarias} presenças (75%)`
+        : 'Total de aulas não informado pelo SIGAA para esta disciplina';
+      const faltasRegistradasText = r.maxFaltas !== null ? `${r.totalFaltas}h / ${r.maxFaltas}h` : `${r.totalFaltas}h`;
+      const faltasRestantesText = r.faltasRestantes !== null
+        ? `${r.faltasRestantes}h (${r.faltasRestantesAulas.replace('.', ',')} aulas)`
+        : '—';
+
+      resumoDiv.innerHTML = `
+        <div class="freq-detail-summary-card">
+          <div class="freq-detail-summary-top">
+            <div>
+              <h4 class="freq-detail-title">${escapeHtml(r.disciplina)}</h4>
+              <span class="freq-detail-subtitle">${subtitleText}</span>
+            </div>
+            <div class="freq-detail-badges">
+              <span class="nota-score-total">${r.presencaStr ? r.presencaStr.replace('.', ',') + '%' : '—'}</span>
+              <span class="nota-pct-badge ${r.statusClass}">${statusLabel}</span>
+            </div>
+          </div>
+          <div class="nota-progress-track" title="Presença atual: ${r.presencaStr || 'n/d'}% (mínimo obrigatório: 75%)">
+            <div class="nota-progress-fill ${r.statusClass}" style="width: ${presencaWidth}%;"></div>
+            <span class="nota-progress-cutoff" style="left: 75%;"></span>
+          </div>
+          <div class="freq-detail-metrics">
+            <div class="freq-metric-item"><span>Faltas registradas</span><strong>${faltasRegistradasText}</strong></div>
+            ${r.nAulas > 0
+              ? `<div class="freq-metric-item"><span>Faltas restantes</span><strong>${faltasRestantesText}</strong></div>`
+              : `<div class="freq-metric-item"><span>Dias lançados</span><strong>${r.frequencia.length} dias</strong></div>`}
+            <div class="freq-metric-item"><span>% Oficial SIGAA</span><strong>${escapeHtml(r.porcentagemFrequencia ? r.porcentagemFrequencia + '%' : '—')}</strong></div>
+          </div>
+        </div>
       `;
+      barraDiv.style.display = 'none';
     } else {
       barraDiv.innerHTML = '';
+      if (statusFiltersEl) statusFiltersEl.style.display = 'none';
     }
 
     thead.innerHTML = `
       <tr>
-        <th>Aula</th>
-        <th>Disciplina</th>
+        <th class="is-num">Aula</th>
         <th>Data</th>
-        <th>Status</th>
+        <th class="is-num">Status</th>
       </tr>
     `;
-    avisosPorDisciplina.forEach(disc => {
-      if (disc.disciplina !== filtro) return;
-      const { disciplina, frequencia = [] } = disc;
-      frequencia.forEach((f, idx) => {
-        const tr = document.createElement('tr');
-        setTextCells(tr, [idx + 1, disciplina, f.data, f.status]);
-        tbody.appendChild(tr);
+
+    if (r) {
+      const filtradas = r.frequencia.filter(f => {
+        const st = String(f?.status ?? '').toLowerCase();
+        const ehFalta = st.includes('falta');
+        const ehPresenca = st.includes('presente') || st.includes('presença');
+        if (__freqStatusFilter === 'faltas') return ehFalta;
+        if (__freqStatusFilter === 'presencas') return ehPresenca;
+        return true;
       });
-    });
+
+      if (!filtradas.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 3;
+        td.className = 'frequency-empty-cell';
+        td.textContent = __freqStatusFilter === 'faltas'
+          ? 'Nenhuma falta registrada nesta disciplina.'
+          : 'Nenhum registro encontrado para este filtro.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      } else {
+        filtradas.forEach((f, idx) => {
+          const tr = document.createElement('tr');
+          setTextCells(tr, [idx + 1, f.data, f.status]);
+          tr.cells[0].classList.add('is-num');
+          tr.cells[2].classList.add('is-num');
+          const st = String(f?.status ?? '');
+          const stLow = st.toLowerCase();
+          const pill = document.createElement('span');
+          const cls = stLow.includes('falta')
+            ? 'is-low'
+            : (stLow.includes('presente') || stLow.includes('presença'))
+              ? 'is-good'
+              : 'is-empty';
+          pill.className = `nota-valor-pill ${cls}`;
+          pill.textContent = st;
+          tr.cells[2].replaceChildren(pill);
+          tbody.appendChild(tr);
+        });
+      }
+    }
   }
 
   document.getElementById('tabela-frequencias').style.display = avisosPorDisciplina.length > 0 ? '' : 'none';
 }
+
+document.getElementById('freq-status-filters')?.addEventListener('click', function (e) {
+  const chip = e.target.closest('.freq-status-chip');
+  if (!chip) return;
+  __freqStatusFilter = chip.dataset.freqFilter || 'todos';
+  const selectEl = document.getElementById('select-disciplina-frequencia');
+  preencherTabelaFrequencias(frequenciasGlobais, selectEl ? selectEl.value : 'todas');
+});
 
 // Evento de filtro
 document.getElementById('select-disciplina-frequencia').addEventListener('change', function () {
@@ -2929,7 +3287,7 @@ async function abrirNoGoogleCalendar() {
     const dtEnd = toGCalUTC(dataBase, fim);
     const titulo = encodeURIComponent(disciplina);
     const detalhe = encodeURIComponent(`Turma/Sala: ${turma}\nHorario: ${horário}`);
-    const local = encodeURIComponent(`CEFET-MG - ${turma}`);
+    const local = encodeURIComponent(`UFCI - ${turma}`);
     const rrule = encodeURIComponent(`RRULE:FREQ=WEEKLY;BYDAY=${diasIcal[dia]};UNTIL=${dataFim}`);
     // crm=AVAILABLE = sem ocupar agenda; sem parâmetro de notificação (Google não suporta via URL)
     const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${titulo}&dates=${dtStart}/${dtEnd}&details=${detalhe}&location=${local}&recur=${rrule}&crm=AVAILABLE&sf=true&output=xml`;
@@ -3088,7 +3446,7 @@ async function exportarParaGoogleCalendar() {
       fold(`RRULE:FREQ=WEEKLY;BYDAY=${diasIcal[dia]};UNTIL=${dataFim}T030000Z`),
       fold(`SUMMARY:${escIcal(normalizar(disciplina))}`),
       fold(`DESCRIPTION:Turma/Sala: ${escIcal(normalizar(turma))}\\nHorario: ${escIcal(horário)}`),
-      fold(`LOCATION:CEFET-MG - ${escIcal(normalizar(turma))}`),
+      fold(`LOCATION:UFCI - ${escIcal(normalizar(turma))}`),
       'STATUS:CONFIRMED',
       'END:VEVENT'
     );
@@ -3321,6 +3679,27 @@ function preencherTabelaSimplificada(horarios) {
 
   let avisoHoje = document.getElementById('aviso-hoje-fds');
   if (avisoHoje) avisoHoje.remove();
+  document.getElementById('horarios-empty-period')?.remove();
+
+  const horariosContainer = document.getElementById('tabela-horarios-container');
+  const semHorarios = (!horarios || horarios.length === 0) && (!horariosComparacao || horariosComparacao.length === 0);
+  if (horariosContainer) {
+    Array.from(horariosContainer.children).forEach(child => {
+      if (child.id !== 'horarios-empty-period') {
+        child.style.display = semHorarios ? 'none' : '';
+      }
+    });
+    if (semHorarios) {
+      const emptyCard = criarEstadoVazioPeriodo({
+        icon: 'beach_access',
+        title: 'Nenhuma aula cadastrada neste período',
+        message: 'Você está fora do período letivo ou sem horários ativos no SIGAA no momento. Aproveite o descanso — assim que as turmas forem abertas, sua grade aparecerá aqui.'
+      });
+      emptyCard.id = 'horarios-empty-period';
+      horariosContainer.appendChild(emptyCard);
+      return;
+    }
+  }
 
   const horariosPorDia = {};
   (horarios || []).forEach(item => {
@@ -5487,66 +5866,298 @@ function preencherSelectorNotas(avisosPorDisciplina) {
   });
 }
 
+function calcularResumoDisciplinaNotas(disc) {
+  const notas = disc?.notas;
+  if (!notas || (!notas.headers?.length && !notas.valores?.length && !notas.avaliacoes?.length)) {
+    return null;
+  }
+  const temTabela = Boolean(notas.avaliacoes?.length && notas.valores?.length);
+  let notaTotalSomada = 0, somaNotasAluno = 0, somaPesos = 0, lancadas = 0;
+  let rowsData = [];
+  if (temTabela) {
+    const linhaAluno = notas.valores[0];
+    rowsData = notas.avaliacoes.map((av, idx) => {
+      let idxHeader = (notas.headers || []).findIndex(header => header === av.abrev);
+      if (idxHeader === -1) idxHeader = idx;
+      const suaNotaRaw = String(linhaAluno?.[idxHeader + 2] ?? '').trim();
+      const notaTotal = parseFloat(String(av.nota ?? '').replace(',', '.')) || 0;
+      const peso = parseFloat(String(av.peso ?? '').replace(',', '.')) || 1;
+      const notaAluno = parseFloat(suaNotaRaw.replace(',', '.'));
+      const temNota = suaNotaRaw !== '' && suaNotaRaw !== '-' && !Number.isNaN(notaAluno);
+      const notaCalculada = temNota ? (peso === 1 ? notaAluno : (peso > 1 ? notaAluno * peso / 100 : notaAluno * peso)) : 0;
+      notaTotalSomada += notaTotal;
+      somaPesos += peso;
+      if (temNota) {
+        somaNotasAluno += notaCalculada;
+        lancadas += 1;
+      }
+      return { av, suaNotaRaw, temNota, notaAluno, notaTotal, peso };
+    });
+  }
+  const metaAprovacao = 60;
+  const escalaMax = Math.max(100, notaTotalSomada);
+  const pct = Math.min(100, Math.max(0, (somaNotasAluno / escalaMax) * 100));
+  const cutoffPct = Math.min(100, (metaAprovacao / escalaMax) * 100);
+  const faltam = Math.max(0, metaAprovacao - somaNotasAluno);
+  const statusClass = (!temTabela || lancadas === 0)
+    ? 'is-neutral'
+    : somaNotasAluno >= metaAprovacao ? 'is-good' : somaNotasAluno >= 40 ? 'is-warn' : 'is-low';
+  return {
+    disciplina: disc.disciplina,
+    turma: disc.turma,
+    temTabela,
+    rowsData,
+    notaTotalSomada,
+    somaNotasAluno,
+    somaPesos,
+    lancadas,
+    metaAprovacao,
+    escalaMax,
+    pct,
+    cutoffPct,
+    faltam,
+    statusClass
+  };
+}
+
 function preencherTabelaNotas(avisosPorDisciplina, filtro = 'todas') {
   const wrapper = document.getElementById('tabela-notas-wrapper');
+  const overviewEl = document.getElementById('notas-overview-strip');
+  const sidebarEl = document.getElementById('notas-sidebar');
+  const selectEl = document.getElementById('select-disciplina-notas');
   wrapper.replaceChildren();
-  const disciplinas = filtro === 'todas' ? avisosPorDisciplina : avisosPorDisciplina.filter(disc => disc.disciplina === filtro);
-  disciplinas.forEach(({ disciplina, turma, notas }) => {
-    if (!notas || (!notas.headers?.length && !notas.valores?.length && !notas.avaliacoes?.length)) return;
+
+  const resumos = (avisosPorDisciplina || []).map(calcularResumoDisciplinaNotas).filter(Boolean);
+
+  if (overviewEl) {
+    overviewEl.replaceChildren();
+    if (resumos.length) {
+      const aprovadas = resumos.filter(r => r.lancadas > 0 && r.somaNotasAluno >= 60).length;
+      const emAndamento = resumos.filter(r => r.lancadas === 0 || r.somaNotasAluno < 60).length;
+      const comNota = resumos.filter(r => r.lancadas > 0);
+      const media = comNota.length
+        ? (comNota.reduce((acc, r) => acc + r.somaNotasAluno, 0) / comNota.length)
+        : 0;
+      const stats = [
+        { label: 'Disciplinas', value: String(resumos.length), tone: 'is-neutral' },
+        { label: 'Aprovadas (60+)', value: String(aprovadas), tone: aprovadas > 0 ? 'is-good' : 'is-neutral' },
+        { label: 'Pendentes / Abaixo', value: String(emAndamento), tone: emAndamento > 0 ? 'is-warn' : 'is-good' },
+        { label: 'Média acumulada', value: comNota.length ? `${media.toFixed(1).replace('.', ',')} pts` : '—', tone: media >= 60 ? 'is-good' : comNota.length ? 'is-warn' : 'is-neutral' }
+      ];
+      stats.forEach(item => {
+        const statCard = document.createElement('div');
+        statCard.className = `notas-stat-card ${item.tone}`;
+        const label = document.createElement('span');
+        label.className = 'notas-stat-label';
+        label.textContent = item.label;
+        const val = document.createElement('strong');
+        val.className = 'notas-stat-value';
+        val.textContent = item.value;
+        statCard.append(label, val);
+        overviewEl.appendChild(statCard);
+      });
+    }
+  }
+
+  if (sidebarEl) {
+    sidebarEl.replaceChildren();
+    if (resumos.length) {
+      const header = document.createElement('div');
+      header.className = 'notas-sidebar-title';
+      header.textContent = 'Disciplinas';
+      sidebarEl.appendChild(header);
+
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = `notas-sidebar-item notas-sidebar-all${filtro === 'todas' ? ' is-active' : ''}`;
+      const allLabel = document.createElement('span');
+      allLabel.className = 'notas-sidebar-name';
+      allLabel.textContent = 'Todas as disciplinas';
+      const allCount = document.createElement('span');
+      allCount.className = 'notas-sidebar-count';
+      allCount.textContent = String(resumos.length);
+      allBtn.append(allLabel, allCount);
+      allBtn.addEventListener('click', () => {
+        if (selectEl) selectEl.value = 'todas';
+        preencherTabelaNotas(avisosPorDisciplina, 'todas');
+      });
+      sidebarEl.appendChild(allBtn);
+
+      resumos.forEach(r => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `notas-sidebar-item${filtro === r.disciplina ? ' is-active' : ''}`;
+
+        const topRow = document.createElement('div');
+        topRow.className = 'notas-sidebar-item-top';
+        const name = document.createElement('span');
+        name.className = 'notas-sidebar-name';
+        name.textContent = String(r.disciplina ?? '');
+        const score = document.createElement('span');
+        score.className = `notas-sidebar-score ${r.statusClass}`;
+        score.textContent = r.lancadas > 0 ? `${r.somaNotasAluno.toFixed(1).replace('.', ',')}` : '—';
+        topRow.append(name, score);
+
+        const miniTrack = document.createElement('div');
+        miniTrack.className = 'notas-sidebar-bar';
+        const miniFill = document.createElement('div');
+        miniFill.className = `nota-progress-fill ${r.statusClass}`;
+        miniFill.style.width = `${r.pct.toFixed(1)}%`;
+        const miniCut = document.createElement('span');
+        miniCut.className = 'nota-progress-cutoff';
+        miniCut.style.left = `${r.cutoffPct.toFixed(1)}%`;
+        miniTrack.append(miniFill, miniCut);
+
+        btn.append(topRow, miniTrack);
+        btn.addEventListener('click', () => {
+          if (selectEl) selectEl.value = r.disciplina;
+          preencherTabelaNotas(avisosPorDisciplina, r.disciplina);
+        });
+        sidebarEl.appendChild(btn);
+      });
+    }
+  }
+
+  const visiveis = filtro === 'todas' ? resumos : resumos.filter(r => r.disciplina === filtro);
+  visiveis.forEach(r => {
+    const card = document.createElement('section');
+    card.className = 'nota-disciplina-card';
+
+    const cardHeader = document.createElement('div');
+    cardHeader.className = 'nota-disciplina-header';
+
+    const titleGroup = document.createElement('div');
+    titleGroup.className = 'nota-disciplina-title-group';
+
     const heading = document.createElement('h4');
-    heading.textContent = String(disciplina ?? '') + (turma ? ' - ' + turma : '');
-    wrapper.appendChild(heading);
-    if (notas.avaliacoes?.length && notas.valores?.length) {
+    heading.className = 'nota-disciplina-titulo';
+    heading.textContent = String(r.disciplina ?? '');
+    titleGroup.appendChild(heading);
+
+    if (r.turma) {
+      const turmaBadge = document.createElement('span');
+      turmaBadge.className = 'nota-turma-badge';
+      turmaBadge.textContent = String(r.turma);
+      titleGroup.appendChild(turmaBadge);
+    }
+
+    cardHeader.appendChild(titleGroup);
+
+    if (r.temTabela) {
+      const summary = document.createElement('div');
+      summary.className = 'nota-disciplina-summary';
+
+      const scoreText = document.createElement('span');
+      scoreText.className = 'nota-score-total';
+      scoreText.textContent = `${r.somaNotasAluno.toFixed(1).replace('.', ',')} / ${r.escalaMax.toFixed(0)} pts`;
+
+      const pctBadge = document.createElement('span');
+      pctBadge.className = `nota-pct-badge ${r.statusClass}`;
+      pctBadge.textContent = r.lancadas === 0
+        ? 'Sem notas'
+        : r.somaNotasAluno >= r.metaAprovacao
+          ? 'Aprovado (60+)'
+          : `Faltam ${r.faltam.toFixed(1).replace('.', ',')} pts`;
+
+      summary.append(scoreText, pctBadge);
+      cardHeader.appendChild(summary);
+      card.appendChild(cardHeader);
+
+      const progressTrack = document.createElement('div');
+      progressTrack.className = 'nota-progress-track';
+      progressTrack.title = `Meta de aprovação: 60 pontos (atual: ${r.somaNotasAluno.toFixed(1).replace('.', ',')} pts)`;
+      const progressFill = document.createElement('div');
+      progressFill.className = `nota-progress-fill ${r.statusClass}`;
+      progressFill.style.width = `${r.pct.toFixed(1)}%`;
+      const progressCutoff = document.createElement('span');
+      progressCutoff.className = 'nota-progress-cutoff';
+      progressCutoff.style.left = `${r.cutoffPct.toFixed(1)}%`;
+      progressTrack.append(progressFill, progressCutoff);
+      card.appendChild(progressTrack);
+
       const box = document.createElement('div');
       box.className = 'tabela-notas-wrapper';
       const table = document.createElement('table');
       table.className = 'tabela-notas';
+
       const thead = document.createElement('thead');
       const header = document.createElement('tr');
-      setTextCells(header, ['Disciplina', 'Sigla', 'Descrição', 'Nota Total', 'Peso', 'Sua Nota'], 'th');
+      setTextCells(header, ['Sigla', 'Descrição', 'Valor', 'Peso', 'Sua Nota'], 'th');
+      header.cells[2].className = 'is-num';
+      header.cells[3].className = 'is-num';
+      header.cells[4].className = 'is-num';
       thead.appendChild(header);
+
       const tbody = document.createElement('tbody');
-      const linhaAluno = notas.valores[0];
-      let notaTotalSomada = 0, somaNotasAluno = 0, somaPesos = 0;
-      notas.avaliacoes.forEach((av, idx) => {
-        let idxHeader = (notas.headers || []).findIndex(header => header === av.abrev);
-        if (idxHeader === -1) idxHeader = idx;
-        const suaNota = String(linhaAluno?.[idxHeader + 2] ?? '');
-        const notaTotal = parseFloat(av.nota) || 0;
-        const peso = parseFloat(av.peso) || 1;
-        const notaAluno = parseFloat(suaNota.replace(',', '.')) || 0;
-        const notaCalculada = peso === 1 ? notaAluno : (peso > 1 ? notaAluno * peso / 100 : notaAluno * peso);
-        notaTotalSomada += notaTotal;
-        somaPesos += peso;
-        if (suaNota.trim() && !isNaN(notaAluno)) somaNotasAluno += notaCalculada;
+      r.rowsData.forEach(({ av, suaNotaRaw, temNota, notaAluno, notaTotal }) => {
         const row = document.createElement('tr');
-        setTextCells(row, [disciplina, av.abrev, av.den, av.nota, av.peso, suaNota]);
+        setTextCells(row, [av.abrev, av.den, av.nota, av.peso, temNota ? suaNotaRaw : '—']);
+
+        const siglaPill = document.createElement('span');
+        siglaPill.className = 'nota-sigla-pill';
+        siglaPill.textContent = String(av.abrev ?? '');
+        row.cells[0].replaceChildren(siglaPill);
+
+        row.cells[2].className = 'is-num';
+        row.cells[3].className = 'is-num';
+        row.cells[4].className = 'is-num';
+
+        const notaSpan = document.createElement('span');
+        if (!temNota) {
+          notaSpan.className = 'nota-valor-pill is-empty';
+          notaSpan.textContent = '—';
+        } else {
+          const itemPct = notaTotal > 0 ? (notaAluno / notaTotal) * 100 : 100;
+          const itemClass = itemPct >= 60 ? 'is-good' : itemPct >= 40 ? 'is-warn' : 'is-low';
+          notaSpan.className = `nota-valor-pill ${itemClass}`;
+          notaSpan.textContent = suaNotaRaw;
+        }
+        row.cells[4].replaceChildren(notaSpan);
+
         tbody.appendChild(row);
       });
+
       const total = document.createElement('tr');
       total.className = 'tabela-notas-rodape';
-      setTextCells(total, [disciplina, 'Totais', notaTotalSomada.toFixed(2), somaPesos.toFixed(2), somaNotasAluno.toFixed(2)]);
-      total.cells[1].colSpan = 2;
+      setTextCells(total, ['Totais', r.notaTotalSomada.toFixed(2), r.somaPesos.toFixed(2), r.somaNotasAluno.toFixed(2)]);
+      total.cells[0].colSpan = 2;
+      total.cells[1].className = 'is-num';
+      total.cells[2].className = 'is-num';
+      total.cells[3].className = 'is-num';
       Array.from(total.cells).forEach(cell => {
         const strong = document.createElement('strong');
         strong.textContent = cell.textContent;
         cell.replaceChildren(strong);
       });
       tbody.appendChild(total);
+
       table.append(thead, tbody);
       box.appendChild(table);
-      wrapper.appendChild(box);
+      card.appendChild(box);
     } else {
+      card.appendChild(cardHeader);
       const empty = document.createElement('div');
-      empty.style.cssText = 'color:#888;margin-bottom:12px';
-      empty.textContent = 'Nenhuma nota lançada.';
-      wrapper.appendChild(empty);
+      empty.className = 'nota-disciplina-empty';
+      empty.textContent = 'Nenhuma nota lançada até o momento.';
+      card.appendChild(empty);
     }
+
+    wrapper.appendChild(card);
   });
+
   if (!wrapper.childNodes.length) {
-    const empty = document.createElement('div');
-    empty.style.color = '#888';
-    empty.textContent = 'Nenhuma nota encontrada para o filtro selecionado.';
+    const empty = resumos.length === 0
+      ? criarEstadoVazioPeriodo({
+          icon: 'beach_access',
+          title: 'Nenhuma nota cadastrada neste período',
+          message: 'Você está em férias ou ainda não há avaliações lançadas no SIGAA. Quando o semestre estiver ativo, suas notas e o progresso rumo aos 60 pontos aparecerão aqui.'
+        })
+      : (() => {
+          const el = document.createElement('div');
+          el.className = 'notas-empty-state';
+          el.textContent = 'Nenhuma nota encontrada para o filtro selecionado.';
+          return el;
+        })();
     wrapper.appendChild(empty);
   }
 }
@@ -6620,3 +7231,5 @@ function showAcademicNotificationsModal(data) {
     console.log('SIGAA URL:', data.sigaaUrl);
   }
 }
+
+

@@ -112,8 +112,8 @@
           <form id="sigaa-form" method="post" autocomplete="on">
             <div class="login-brand">
               <div class="login-brand-mark">
-                <span class="login-brand-logo" role="img" aria-label="CEFET-MG"></span>
-                <span class="login-brand-mark-label">CEFET-MG</span>
+                <span class="login-brand-logo" role="img" aria-label="UFCI"></span>
+                <span class="login-brand-mark-label">UFCI</span>
               </div>
               <div class="login-brand-copy">
                 <span class="login-brand-eyebrow">Portal acadêmico</span>
@@ -148,6 +148,26 @@
             </div>
             <div class="error" id="error"></div>
             <button type="button" id="cancel-account-login" class="cancel-account-login" hidden>Voltar para minha conta</button>
+
+            <details class="login-trust-box">
+              <summary>
+                <span class="material-icons" aria-hidden="true">verified_user</span>
+                <span>Transparência e segurança dos seus dados</span>
+              </summary>
+              <div class="login-trust-content">
+                <ul>
+                  <li><strong>Conexão criptografada:</strong> os dados trafegam via HTTPS até o SIGAA oficial.</li>
+                  <li><strong>Sem senha no navegador:</strong> sua senha nunca é salva no armazenamento local.</li>
+                  <li><strong>Controle de sessão:</strong> desmarcando "Manter logado", o acesso é temporário; marcando, a sessão fica criptografada no servidor e pode ser encerrada a qualquer momento em <strong>Sair</strong>.</li>
+                  <li><strong>Projeto independente e aberto:</strong> desenvolvido por estudante, sem vínculo institucional oficial com a UFCI/CEFET-MG.</li>
+                </ul>
+                <div class="login-trust-links">
+                  <a href="https://github.com/Ak4ai/Sigaa-API-webapp" target="_blank" rel="noopener noreferrer">Código do Frontend</a>
+                  <span>·</span>
+                  <a href="https://github.com/Ak4ai/sigaa-api-backend" target="_blank" rel="noopener noreferrer">Código do Backend</a>
+                </div>
+              </div>
+            </details>
 
             <!-- OVERLAY MODAL ESCURO COM SPINNER CENTRALIZADO -->
             <div id="loading-overlay" style="
@@ -624,61 +644,101 @@
   </div>
 
   <div class="tab-content" id="tab-frequencias">
-    <div class="freq-filter-bar">
-      <label for="select-disciplina-frequencia">Filtrar disciplina:</label>
-      <select id="select-disciplina-frequencia">
-        <option value="todas">Todas as disciplinas</option>
-      </select>
-    </div>
-    <div id="resumo-frequencia-disciplina"></div>
-    <div id="barra-progresso-faltas"></div>
-    <div class="freq-card" id="tabela-frequencias-container">
-      <div class="freq-card-header">Frequências</div>
-      <div class="freq-card-body">
-        <table id="tabela-frequencias" style="display: none;">
-          <thead>
-            <tr>
-              <th>Disciplina</th>
-              <th>Turma</th>
-              <th>Porcentagem - Sigaa</th>
-              <th>Nº Aulas</th>
-              <th>Data</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+    <div id="freq-page-shell" class="freq-page-shell">
+      <div class="calendar-page-heading">
+        <div>
+          <span class="calendar-page-eyebrow">Acompanhamento de presença</span>
+          <h2>Frequências</h2>
+          <p>Acompanhe sua presença, faltas registradas e o limite mínimo de 75% em cada disciplina.</p>
+        </div>
       </div>
-    </div>
-    <details class="freq-info-details">
-      <summary><span class="material-icons" style="font-size:18px;vertical-align:middle;margin-right:4px">info</span>Como são calculadas as tabelas</summary>
-      <div class="freq-info-content">
-        <ul>
-          <li><strong>% Presença</strong>: (Nº Aulas - Total de Faltas) / Nº Aulas × 100</li>
-          <li><strong>Faltas Restantes (horários)</strong>: Nº Aulas - (Nº Aulas × 0.75 arredondado para cima) - Total de Faltas</li>
-          <li><strong>Faltas Restantes (Aulas)</strong>: Faltas Restantes (horários) / 2</li>
-          <li>O campo <strong>Porcentagem - Sigaa</strong> é o valor oficial informado pelo sistema SIGAA.</li>
-        </ul>
-        <p class="freq-info-obs">Para aprovação por frequência, é necessário ter pelo menos 75% de presença em cada disciplina.</p>
+      <div class="freq-filter-bar">
+        <label for="select-disciplina-frequencia">Filtrar disciplina:</label>
+        <select id="select-disciplina-frequencia">
+          <option value="todas">Todas as disciplinas</option>
+        </select>
       </div>
-    </details>
-    <div class="freq-aviso-card">
-      <span class="material-icons freq-aviso-icon">warning_amber</span>
-      <div>
-        Segundo as normas vigentes, o aluno será aprovado se possuir frequência mínima de <strong>75% da carga horária prevista</strong>.
-        A porcentagem é calculada considerando que uma aula dura 60 minutos.
+      <div id="freq-overview-strip" class="notas-overview-strip freq-overview-strip"></div>
+      <div class="freq-desktop-layout">
+        <aside id="freq-sidebar" class="notas-sidebar freq-sidebar" aria-label="Lista de disciplinas em frequências"></aside>
+        <div class="freq-main-panel">
+          <div id="resumo-frequencia-disciplina"></div>
+          <div id="barra-progresso-faltas"></div>
+          <div class="freq-card" id="tabela-frequencias-container">
+            <div class="freq-card-header-bar">
+              <div class="freq-card-header">Frequências</div>
+              <div id="freq-status-filters" class="freq-status-filters" style="display: none;">
+                <button type="button" class="freq-status-chip is-active" data-freq-filter="todos">Todos</button>
+                <button type="button" class="freq-status-chip" data-freq-filter="faltas">Só Faltas</button>
+                <button type="button" class="freq-status-chip" data-freq-filter="presencas">Só Presenças</button>
+              </div>
+            </div>
+            <div class="freq-card-body">
+              <table id="tabela-frequencias" style="display: none;">
+                <thead>
+                  <tr>
+                    <th>Disciplina</th>
+                    <th>Turma</th>
+                    <th>Porcentagem - Sigaa</th>
+                    <th>Nº Aulas</th>
+                    <th>Data</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <details class="freq-info-details">
+            <summary><span class="material-icons" style="font-size:18px;vertical-align:middle;margin-right:4px">info</span>Como são calculadas as tabelas</summary>
+            <div class="freq-info-content">
+              <ul>
+                <li><strong>% Presença</strong>: (Nº Aulas - Total de Faltas) / Nº Aulas × 100</li>
+                <li><strong>Faltas Restantes (horários)</strong>: Nº Aulas - (Nº Aulas × 0.75 arredondado para cima) - Total de Faltas</li>
+                <li><strong>Faltas Restantes (Aulas)</strong>: Faltas Restantes (horários) / 2</li>
+                <li>O campo <strong>Porcentagem - Sigaa</strong> é o valor oficial informado pelo sistema SIGAA.</li>
+              </ul>
+              <p class="freq-info-obs">Para aprovação por frequência, é necessário ter pelo menos 75% de presença em cada disciplina.</p>
+            </div>
+          </details>
+          <div class="freq-aviso-card">
+            <span class="material-icons freq-aviso-icon">warning_amber</span>
+            <div>
+              Segundo as normas vigentes, o aluno será aprovado se possuir frequência mínima de <strong>75% da carga horária prevista</strong>.
+              A porcentagem é calculada considerando que uma aula dura 60 minutos.
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <div class="tab-content" id="tab-notas">
     <div id="notas-container">
-      <label for="select-disciplina-notas"><strong>Filtrar disciplina:</strong></label>
-      <select id="select-disciplina-notas">
-        <option value="todas">Todas</option>
-      </select>
-      <button id="exportar-pdf-btn" style="margin: 12px 0 16px 0; display: block;">Exportar PDF (LaTeX)</button>
-      <div id="tabela-notas-wrapper"></div>
+      <div class="calendar-page-heading">
+        <div>
+          <span class="calendar-page-eyebrow">Desempenho acadêmico</span>
+          <h2>Notas</h2>
+          <p>Consulte suas avaliações, progresso rumo aos 60 pontos e exporte seu boletim em PDF.</p>
+        </div>
+      </div>
+      <div class="notas-toolbar">
+        <div class="notas-filter-group">
+          <label for="select-disciplina-notas"><strong>Filtrar disciplina:</strong></label>
+          <select id="select-disciplina-notas">
+            <option value="todas">Todas</option>
+          </select>
+        </div>
+        <button type="button" id="exportar-pdf-btn" class="exportar-pdf-btn">
+          <span class="material-icons" aria-hidden="true">picture_as_pdf</span>
+          <span>Exportar boletim PDF</span>
+        </button>
+      </div>
+      <div id="notas-overview-strip" class="notas-overview-strip"></div>
+      <div class="notas-desktop-layout">
+        <aside id="notas-sidebar" class="notas-sidebar" aria-label="Lista de disciplinas"></aside>
+        <div id="tabela-notas-wrapper" class="notas-main-panel"></div>
+      </div>
     </div>
   </div>
 

@@ -1,0 +1,31 @@
+{
+  "meta": {
+    "fonte": "https://www.dept.cefetmg.br/ementas-e-programas-das-disciplinas-de-formacao-geral-dos-cursos-de-eptnm-do-cefet-mg/",
+    "matrizesPorCampus": "https://www.dept.cefetmg.br/matrizes-curriculares/",
+    "campi": ["Belo Horizonte", "Divinópolis"],
+    "semanasLetivasAnuais": 40,
+    "regraFrequencia": {
+      "minimoPercentual": 75,
+      "tipo": "global_serie_modulo",
+      "resolucao": "Resolução CEPE-13/2022 (Normas Acadêmicas EPTNM)"
+    },
+    "atualizadoEm": "2026-12-12"
+  },
+  "formacaoGeral": {
+    "artes": { "nome": "Artes", "area": "A", "seriesHa": { "1": 80 }, "semanal": { "1": 2 }, "totalHa": 80, "totalH": 67 },
+    "educacao fisica": { "nome": "Educação Física", "area": "A", "seriesHa": { "1": 80, "2": 80 }, "semanal": { "1": 2, "2": 2 }, "totalHa": 160, "totalH": 133 },
+    "lingua portuguesa": { "nome": "Língua Portuguesa", "area": "A", "seriesHa": { "1": 80, "2": 80, "3": 80 }, "semanal": { "1": 2, "2": 2, "3": 2 }, "totalHa": 240, "totalH": 200 },
+    "redacao": { "nome": "Redação", "area": "A", "seriesHa": { "1": 80, "2": 80, "3": 80 }, "semanal": { "1": 2, "2": 2, "3": 2 }, "totalHa": 240, "totalH": 200 },
+    "matematica": { "nome": "Matemática", "area": "B", "seriesHa": { "1": 160, "2": 120, "3": 80 }, "semanal": { "1": 4, "2": 3, "3": 2 }, "totalHa": 360, "totalH": 300 },
+    "biologia": { "nome": "Biologia", "area": "C", "seriesHa": { "1": 120, "2": 80 }, "semanal": { "1": 3, "2": 2 }, "totalHa": 200, "totalH": 167 },
+    "fisica": { "nome": "Física", "area": "C", "seriesHa": { "1": 160, "2": 120, "3": 80 }, "semanal": { "1": 4, "2": 3, "3": 2 }, "totalHa": 360, "totalH": 300 },
+    "quimica": { "nome": "Química", "area": "C", "seriesHa": { "1": 80, "2": 80, "3": 80 }, "semanal": { "1": 2, "2": 2, "3": 2 }, "totalHa": 240, "totalH": 200 },
+    "geografia": { "nome": "Geografia", "area": "D", "seriesHa": { "1": 80, "2": 120 }, "semanal": { "1": 2, "2": 3 }, "totalHa": 200, "totalH": 167 },
+    "historia": { "nome": "História", "area": "D", "seriesHa": { "1": 80, "2": 80, "3": 80 }, "semanal": { "1": 2, "2": 2, "3": 2 }, "totalHa": 240, "totalH": 200 },
+    "filosofia": { "nome": "Filosofia", "area": "D", "seriesHa": { "1": 80, "2": 80 }, "semanal": { "1": 2, "2": 2 }, "totalHa": 160, "totalH": 133 },
+    "sociologia": { "nome": "Sociologia", "area": "D", "seriesHa": { "3": 160 }, "semanal": { "3": 4 }, "totalHa": 160, "totalH": 133 },
+    "ingles": { "nome": "Língua Estrangeira (Inglês)", "area": "A", "seriesHa": { "1": 80, "2": 80, "3": 80 }, "semanal": { "1": 2, "2": 2, "3": 2 }, "totalHa": 240, "totalH": 200 },
+    "espanhol": { "nome": "Língua Estrangeira (Espanhol)", "area": "A", "seriesHa": { "1": 80, "2": 80, "3": 80 }, "semanal": { "1": 2, "2": 2, "3": 2 }, "totalHa": 240, "totalH": 200 },
+    "topicos em educacao fisica": { "nome": "Tópicos em Educação Física", "area": "A", "seriesHa": { "3": 80 }, "semanal": { "3": 2 }, "totalHa": 80, "totalH": 67 }
+  }
+}
