@@ -8116,19 +8116,37 @@ html:has(body.calendar-dialog-open) { overflow: hidden; }
   }
 
   .tabela-notas {
-    font-size: 13px;
+    font-size: 12px;
+    table-layout: auto;
   }
 
-  .tabela-notas thead th,
+  .tabela-notas thead th {
+    padding: 8px 6px;
+    font-size: 10px;
+    letter-spacing: 0.02em;
+  }
+
   .tabela-notas tbody td,
   .tabela-notas tbody tr.tabela-notas-rodape td {
-    padding: 9px 10px;
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+
+  .tabela-notas tbody td:nth-child(2) {
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.3;
+  }
+
+  .nota-sigla-pill {
+    padding: 2px 6px;
+    font-size: 11px;
   }
 
   .nota-valor-pill {
-    min-width: 40px;
-    padding: 3px 8px;
-    font-size: 12.5px;
+    min-width: 34px;
+    padding: 2px 6px;
+    font-size: 11.5px;
   }
 }
 
