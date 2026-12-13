@@ -8514,78 +8514,78 @@ html:has(body.calendar-dialog-open) { overflow: hidden; }
 #tab-simplificada #tabela-horarios-container h3 {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin: 26px 0 0 !important;
-  padding: 12px 18px !important;
-  border: 1px solid color-mix(in srgb, var(--app-accent, #1a73e8) 24%, #cbd5e1);
+  gap: 10px;
+  margin: 22px 0 0 !important;
+  padding: 13px 18px !important;
+  border: 1px solid color-mix(in srgb, var(--app-accent, #1a73e8) 16%, #dbe3ed);
   border-bottom: 0;
-  border-left: 4px solid var(--app-accent, #1a73e8);
-  border-radius: 14px 14px 0 0;
-  background: color-mix(in srgb, var(--app-accent, #1a73e8) 9%, #f8fafc);
-  font-size: 15px;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--app-accent, #1a73e8) 5%, #ffffff) 0%, #ffffff 100%);
+  font-size: 15.5px;
   font-weight: 700;
-  color: var(--app-accent-strong, #0f3f7a);
+  color: #142b44;
   line-height: 1.25;
   box-sizing: border-box;
 }
 
+#tab-simplificada #tabela-horarios-container h3::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--app-accent, #1a73e8);
+  flex-shrink: 0;
+}
+
 #tab-simplificada #tabela-hoje-container {
-  margin-bottom: 32px !important;
+  margin-bottom: 26px !important;
 }
 
 #tab-simplificada #tabela-hoje-container h3 {
-  margin-top: 8px !important;
-  border-color: var(--app-accent, #1a73e8);
-  border-left: 4px solid var(--app-accent-strong, #0f3f7a);
-  background: linear-gradient(90deg, var(--app-accent-strong, #0f3f7a) 0%, var(--app-accent, #1a73e8) 100%);
-  color: #ffffff;
+  margin-top: 6px !important;
+  border-color: color-mix(in srgb, var(--app-accent, #1a73e8) 32%, #cbd5e1);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--app-accent, #1a73e8) 10%, #ffffff) 0%, #ffffff 100%);
+  color: var(--app-accent-strong, #0f3f7a);
 }
 
 #tab-simplificada .tabela-wrapper {
   background: var(--app-surface, #ffffff);
-  border: 1px solid color-mix(in srgb, var(--app-accent, #1a73e8) 24%, #cbd5e1);
-  border-top: 1px solid color-mix(in srgb, var(--app-accent, #1a73e8) 16%, #e2e8f0);
-  border-radius: 0 0 14px 14px;
+  border: 1px solid color-mix(in srgb, var(--app-accent, #1a73e8) 16%, #dbe3ed);
+  border-top: 1px solid #e2e8f0;
+  border-radius: 0 0 16px 16px;
   box-shadow: 0 4px 16px rgba(15, 45, 74, 0.05);
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
 
 #tab-simplificada .tabela-wrapper-hoje {
-  border-color: color-mix(in srgb, var(--app-accent, #1a73e8) 45%, #cbd5e1);
-  box-shadow: 0 6px 22px color-mix(in srgb, var(--app-accent, #1a73e8) 14%, rgba(15, 45, 74, 0.06));
-}
-
-#tab-simplificada table.tabela-horarios,
-#tabela-horarios-detalhados {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 0;
-  background: transparent;
-  font-size: 14px;
-  color: #1e293b;
+  border-color: color-mix(in srgb, var(--app-accent, #1a73e8) 32%, #cbd5e1);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--app-accent, #1a73e8) 10%, rgba(15, 45, 74, 0.06));
 }
 
 #tab-simplificada table.tabela-horarios thead th,
 #tabela-horarios-detalhados thead th {
-  padding: 11px 14px;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
-  font-size: 11.5px;
-  font-weight: 700;
+  padding: 10px 16px !important;
+  background: #f8fafc !important;
+  border: 0 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #64748b;
-  text-align: left;
+  color: #64748b !important;
+  text-align: left !important;
   white-space: nowrap;
 }
 
 #tab-simplificada table.tabela-horarios tbody td,
 #tabela-horarios-detalhados tbody td {
-  padding: 12px 14px;
-  border-bottom: 1px solid #f1f5f9;
+  padding: 12px 16px !important;
+  border: 0 !important;
+  border-bottom: 1px solid #f1f5f9 !important;
   vertical-align: middle;
   color: #334155;
+  text-align: left !important;
 }
 
 #tab-simplificada table.tabela-horarios tbody tr:last-child td,
