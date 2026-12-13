@@ -2931,9 +2931,9 @@ function preencherTabelaFrequencias(avisosPorDisciplina, filtro = "todas") {
       thead.innerHTML = `
         <tr>
           <th>Disciplina</th>
-          <th class="is-num">${isMobile ? 'Aulas' : 'Nº Aulas'}</th>
           <th class="is-num">${isMobile ? 'Faltas' : 'Total de Faltas'}</th>
           <th class="is-num">% Presença</th>
+          <th class="is-num">${isMobile ? 'Aulas' : 'Nº Aulas'}</th>
           <th class="is-num">${isMobile ? 'Rest. (h)' : 'Faltas Restantes (h)'}</th>
           <th class="is-num">${isMobile ? 'Rest. (A)' : 'Faltas Restantes (Aulas)'}</th>
         </tr>
@@ -2991,9 +2991,9 @@ function preencherTabelaFrequencias(avisosPorDisciplina, filtro = "todas") {
       } else {
         setTextCells(tr, [
           r.disciplina,
-          r.nAulas > 0 ? r.nAulas : '—',
           r.totalFaltas,
           r.presencaStr ? `${r.presencaStr.replace('.', ',')}%` : '—',
+          r.nAulas > 0 ? r.nAulas : '—',
           r.faltasRestantes !== null ? r.faltasRestantes : '—',
           r.faltasRestantesAulas !== null ? r.faltasRestantesAulas.replace('.', ',') : '—'
         ]);
@@ -3017,7 +3017,7 @@ function preencherTabelaFrequencias(avisosPorDisciplina, filtro = "todas") {
           bar.append(fill, cut);
           pctWrap.appendChild(bar);
         }
-        tr.cells[3].replaceChildren(pctWrap);
+        tr.cells[2].replaceChildren(pctWrap);
       }
 
       tr.addEventListener('click', () => {
