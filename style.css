@@ -9093,3 +9093,59 @@ body[data-app-mode] .desktop-action-item {
 .login-trust-links a:hover {
   text-decoration: underline;
 }
+
+/* Cards didáticos com ícones na Home (incluindo WhatsApp) */
+.home-tech-widget-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.home-tech-widget-head .home-tech-widget-tag {
+  margin-bottom: 0 !important;
+}
+
+.home-tech-widget-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--app-accent-soft, #e8f1fb);
+  color: var(--app-accent, #1976d2);
+  flex-shrink: 0;
+}
+
+.home-tech-widget-icon .material-icons {
+  font-size: 20px;
+}
+
+.home-tech-widget-whatsapp {
+  border-color: rgba(37, 211, 102, 0.35) !important;
+}
+
+.home-tech-widget-whatsapp:hover {
+  border-color: #25d366 !important;
+}
+
+.home-tech-widget-icon-whatsapp {
+  background: #e7f9ee !important;
+  color: #16a34a !important;
+}
+
+.home-tech-widget-tag-whatsapp {
+  background: #e7f9ee !important;
+  color: #15803d !important;
+}
+
+.home-tech-widget-cta-whatsapp {
+  background: #e7f9ee !important;
+  color: #15803d !important;
+}
+
+.home-tech-widget-whatsapp:hover .home-tech-widget-cta-whatsapp {
+  background: #16a34a !important;
+  color: #ffffff !important;
+}
