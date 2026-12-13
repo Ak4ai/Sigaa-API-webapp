@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sigaa-pwa-v58';
+const CACHE_NAME = 'sigaa-pwa-v59';
 const SW_PATH = self.location.pathname;
 const BASE_PATH = SW_PATH.replace(/\/service-worker\.js$/, '');
 
@@ -14,7 +14,9 @@ const urlsToCache = [
   `${BASE_PATH}/vendor/jspdf.umd.min.js`,
   `${BASE_PATH}/vendor/jspdf.plugin.autotable.min.js`,
   `${BASE_PATH}/icon-192.png`,
-  `${BASE_PATH}/icon-512.png`
+  `${BASE_PATH}/icon-512.png`,
+  `${BASE_PATH}/Logo_UFCI.png`,
+  `${BASE_PATH}/tecnico-carga-horaria.json`
 ];
 
 self.addEventListener('install', event => {
@@ -53,8 +55,10 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     fetch(event.request)
       .then(networkResponse => {
-        const responseClone = networkResponse.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseClone));
+        if (networkResponse && networkResponse.ok) {
+          const responseClone = networkResponse.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseClone));
+        }
         return networkResponse;
       })
       .catch(() => caches.match(event.request))
