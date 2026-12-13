@@ -2922,9 +2922,9 @@ function preencherTabelaFrequencias(avisosPorDisciplina, filtro = "todas") {
       thead.innerHTML = `
         <tr>
           <th>Disciplina</th>
-          <th class="is-num">Dias lançados</th>
+          <th class="is-num">${isMobile ? 'Dias' : 'Dias lançados'}</th>
           <th class="is-num">${isMobile ? 'Faltas' : 'Total de Faltas'}</th>
-          <th class="is-num">% Presença (SIGAA)</th>
+          <th class="is-num">${isMobile ? '% SIGAA' : '% Presença (SIGAA)'}</th>
         </tr>
       `;
     } else {

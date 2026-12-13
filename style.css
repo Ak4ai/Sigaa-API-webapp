@@ -8427,6 +8427,29 @@ html:has(body.calendar-dialog-open) { overflow: hidden; }
     max-width: 100%;
   }
 
+  .freq-page-shell .freq-card-body {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .freq-page-shell #tabela-frequencias thead th {
+    padding: 9px 7px !important;
+    font-size: 10.5px !important;
+  }
+
+  .freq-page-shell #tabela-frequencias tbody td {
+    padding: 9px 7px !important;
+    font-size: 12.5px !important;
+  }
+
+  .freq-table-pct-cell {
+    min-width: 56px;
+  }
+
+  .freq-table-mini-bar {
+    width: 56px;
+  }
+
   .freq-detail-metrics {
     grid-template-columns: 1fr;
     gap: 10px;
