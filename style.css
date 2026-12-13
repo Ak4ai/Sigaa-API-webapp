@@ -8428,6 +8428,7 @@ html:has(body.calendar-dialog-open) { overflow: hidden; }
   }
 
   .freq-page-shell .freq-card-body {
+    container-type: inline-size;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
@@ -8435,11 +8436,13 @@ html:has(body.calendar-dialog-open) { overflow: hidden; }
   .freq-page-shell #tabela-frequencias thead th {
     padding: 9px 7px !important;
     font-size: 10.5px !important;
+    box-sizing: border-box;
   }
 
   .freq-page-shell #tabela-frequencias tbody td {
     padding: 9px 7px !important;
     font-size: 12.5px !important;
+    box-sizing: border-box;
   }
 
   .freq-table-pct-cell {
@@ -8450,19 +8453,26 @@ html:has(body.calendar-dialog-open) { overflow: hidden; }
     width: 64px;
   }
 
+  /* 44cqi + 24cqi + 32cqi = 100cqi exatos da largura visível do card em qualquer celular */
   .freq-page-shell #tabela-frequencias:has(thead th:nth-child(6)) thead th:nth-child(1),
   .freq-page-shell #tabela-frequencias:has(thead th:nth-child(6)) tbody td:nth-child(1) {
-    min-width: 168px;
+    width: 44cqi;
+    min-width: 44cqi;
+    max-width: 44cqi;
   }
 
   .freq-page-shell #tabela-frequencias:has(thead th:nth-child(6)) thead th:nth-child(2),
   .freq-page-shell #tabela-frequencias:has(thead th:nth-child(6)) tbody td:nth-child(2) {
-    min-width: 90px;
+    width: 24cqi;
+    min-width: 24cqi;
+    max-width: 24cqi;
   }
 
   .freq-page-shell #tabela-frequencias:has(thead th:nth-child(6)) thead th:nth-child(3),
   .freq-page-shell #tabela-frequencias:has(thead th:nth-child(6)) tbody td:nth-child(3) {
-    min-width: 104px;
+    width: 32cqi;
+    min-width: 32cqi;
+    max-width: 32cqi;
   }
 
   .freq-detail-metrics {
