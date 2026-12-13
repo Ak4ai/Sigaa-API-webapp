@@ -8517,13 +8517,13 @@ html:has(body.calendar-dialog-open) { overflow: hidden; }
   gap: 10px;
   margin: 22px 0 0 !important;
   padding: 13px 18px !important;
-  border: 1px solid color-mix(in srgb, var(--app-accent, #1a73e8) 16%, #dbe3ed);
+  border: 1px solid color-mix(in srgb, var(--app-accent, #1a73e8) 22%, #cbd5e1);
   border-bottom: 0;
-  border-radius: 16px 16px 0 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--app-accent, #1a73e8) 5%, #ffffff) 0%, #ffffff 100%);
+  border-radius: 16px 16px 0 0 !important;
+  background: color-mix(in srgb, var(--app-accent, #1a73e8) 12%, #f1f5f9);
   font-size: 15.5px;
   font-weight: 700;
-  color: #142b44;
+  color: var(--app-accent-strong, #0f3f7a);
   line-height: 1.25;
   box-sizing: border-box;
 }
@@ -8544,15 +8544,32 @@ html:has(body.calendar-dialog-open) { overflow: hidden; }
 #tab-simplificada #tabela-hoje-container h3 {
   margin-top: 6px !important;
   border-color: color-mix(in srgb, var(--app-accent, #1a73e8) 32%, #cbd5e1);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--app-accent, #1a73e8) 10%, #ffffff) 0%, #ffffff 100%);
+  background: color-mix(in srgb, var(--app-accent, #1a73e8) 16%, #eef2f7);
   color: var(--app-accent-strong, #0f3f7a);
+}
+
+#tab-simplificada #aviso-hoje-fds {
+  margin: 0 !important;
+  padding: 14px 18px !important;
+  border: 1px solid color-mix(in srgb, var(--app-accent, #1a73e8) 32%, #cbd5e1) !important;
+  border-top: 1px solid color-mix(in srgb, var(--app-accent, #1a73e8) 16%, #e2e8f0) !important;
+  border-radius: 0 0 16px 16px !important;
+  background: #fffbeb !important;
+  color: #854d0e !important;
+  font-size: 14px;
+  line-height: 1.45;
+  box-shadow: 0 4px 16px rgba(15, 45, 74, 0.05);
+}
+
+#tab-simplificada #tabela-hoje-container:has(#aviso-hoje-fds) .tabela-wrapper-hoje {
+  display: none !important;
 }
 
 #tab-simplificada .tabela-wrapper {
   background: var(--app-surface, #ffffff);
-  border: 1px solid color-mix(in srgb, var(--app-accent, #1a73e8) 16%, #dbe3ed);
-  border-top: 1px solid #e2e8f0;
-  border-radius: 0 0 16px 16px;
+  border: 1px solid color-mix(in srgb, var(--app-accent, #1a73e8) 22%, #cbd5e1);
+  border-top: 1px solid color-mix(in srgb, var(--app-accent, #1a73e8) 16%, #e2e8f0);
+  border-radius: 0 0 16px 16px !important;
   box-shadow: 0 4px 16px rgba(15, 45, 74, 0.05);
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -8628,7 +8645,7 @@ html:has(body.calendar-dialog-open) { overflow: hidden; }
   }
 
   #tab-simplificada .tabela-wrapper {
-    border-radius: 12px;
+    border-radius: 0 0 14px 14px !important;
   }
 
   #tab-simplificada table.tabela-horarios,
